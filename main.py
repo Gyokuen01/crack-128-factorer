@@ -161,18 +161,31 @@ def split_factor(n):
     return g
 
 
+_FACTOR_CACHE = {}
+
+
 def factor_rest(n, out):
+    # The 128 inputs can share large prime factors, and rho splits often
+    # revisit the same cofactor. Memoising each fully factored subproblem
+    # turns those repeats into a tuple copy instead of a fresh rho run.
+    cached = _FACTOR_CACHE.get(n)
+    if cached is not None:
+        out.extend(cached)
+        return
+    local = []
     root = isqrt(n)
     if root * root == n:
-        factor_rest(root, out)
-        factor_rest(root, out)
-        return
-    if is_prime(n):
-        out.append(n)
-        return
-    g = split_factor(n)
-    factor_rest(g, out)
-    factor_rest(n // g, out)
+        factor_rest(root, local)
+        factor_rest(root, local)
+    elif is_prime(n):
+        local.append(n)
+    else:
+        g = split_factor(n)
+        factor_rest(g, local)
+        factor_rest(n // g, local)
+    local.sort()
+    _FACTOR_CACHE[n] = tuple(local)
+    out.extend(local)
 
 
 def factor_line(x):
